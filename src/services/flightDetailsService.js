@@ -1,6 +1,6 @@
 import airlinesData from '../data/airlines.json';
 
-export async function fetchFlightDetails(icao24, callsign) {
+export async function fetchFlightDetails(icao24, callsign, fallbackFlight = null) {
     const fetchAircraft = async () => {
         if (!icao24) return null;
         try {
@@ -53,11 +53,11 @@ export async function fetchFlightDetails(icao24, callsign) {
         const AirlineName = matchedAirline ? matchedAirline.name : (routeData?.airlineName || aircraftData?.RegisteredOwners || 'Unknown');
 
         return {
-            registration: aircraftData?.Registration || 'N12345',
-            manufacturer: aircraftData?.Manufacturer || 'Boeing',
-            model: aircraftData?.Type || '737-800',
+            registration: aircraftData?.Registration || fallbackFlight?.registration || 'Unknown',
+            manufacturer: aircraftData?.Manufacturer || '',
+            model: aircraftData?.Type || fallbackFlight?.aircraftDesc || 'Unknown',
             airline: AirlineName,
-            icaoTypeCode: aircraftData?.ICAOTypeCode || 'B738',
+            icaoTypeCode: aircraftData?.ICAOTypeCode || fallbackFlight?.aircraftType || 'Unknown',
             route: routeData?.route || [],
             origin: routeData?.origin || null,
             destination: routeData?.destination || null,

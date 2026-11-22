@@ -1,10 +1,47 @@
-const ADSB_URL = "/api/adsb/v2/point/22.5/82.5/1200";
 const POLL_INTERVAL_MS = 15000;
+const MIN_REQUEST_GAP_MS = 1250;
+
+// Staggered 250 NM hubs covering Indian airspace
+const INDIA_HUBS = [
+    { name: "Delhi", lat: 28.55, lon: 77.10 },
+    { name: "Mumbai", lat: 19.09, lon: 72.87 },
+    { name: "Bengaluru", lat: 13.00, lon: 77.60 },
+    { name: "Kolkata", lat: 22.65, lon: 88.45 },
+    { name: "Hyderabad", lat: 17.40, lon: 78.47 },
+    { name: "Guwahati", lat: 26.10, lon: 91.58 }
+];
+
+let lastRequestTime = 0;
+let adsbFiCooldownUntil = 0;
+let adsbFiConsecutiveFailures = 0;
+
+function sleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+            reject(new DOMException("Aborted", "AbortError"));
+            return;
+        }
+        const timer = setTimeout(resolve, ms);
+        signal?.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(new DOMException("Aborted", "AbortError"));
+        }, { once: true });
+    });
+}
+
+async function waitForRateLimit(signal) {
+    const elapsed = Date.now() - lastRequestTime;
+    if (elapsed < MIN_REQUEST_GAP_MS) {
+        await sleep(MIN_REQUEST_GAP_MS - elapsed, signal);
+    }
+    lastRequestTime = Date.now();
+}
 
 function parseFlightData(rawData) {
-    if (!rawData?.ac) return [];
+    const list = rawData?.aircraft || rawData?.ac;
+    if (!Array.isArray(list)) return [];
 
-    return rawData.ac
+    return list
         .filter(ac => ac.lat != null && ac.lon != null &&
             ac.lat >= 6.5 && ac.lat <= 37.5 && ac.lon >= 68.0 && ac.lon <= 97.5)
         .map(ac => {
@@ -19,28 +56,100 @@ function parseFlightData(rawData) {
                 altitude,
                 speed: ac.gs != null ? ac.gs * 0.514444 : null,
                 heading: ac.track ?? 0,
-                onGround: Boolean(onGround)
+                onGround: Boolean(onGround),
+                registration: ac.r?.trim() || null,
+                aircraftType: ac.t?.trim() || null,
+                aircraftDesc: ac.desc?.trim() || null,
+                verticalRate: ac.baro_rate ?? ac.geom_rate ?? 0,
+                squawk: ac.squawk || null
             };
         });
 }
 
-export async function getLiveFlights() {
-    const res = await fetch(ADSB_URL);
-    const data = await res.json();
-    return parseFlightData(data);
+export async function getLiveFlights(signal, onPartial) {
+    const flightMap = new Map();
+
+    for (let i = 0; i < INDIA_HUBS.length; i++) {
+        if (signal?.aborted) break;
+
+        await waitForRateLimit(signal);
+
+        const { name, lat, lon } = INDIA_HUBS[i];
+        const adsbFiUrl = `/api/adsbfi/api/v2/lat/${lat}/lon/${lon}/dist/250`;
+        const adsbLolUrl = `/api/adsb/v2/lat/${lat}/lon/${lon}/dist/250`;
+
+        try {
+            let res = null;
+            const useAdsbFi = Date.now() >= adsbFiCooldownUntil;
+
+            if (useAdsbFi) {
+                res = await fetch(adsbFiUrl, { signal });
+                if (res.ok) {
+                    adsbFiConsecutiveFailures = 0;
+                } else {
+                    adsbFiConsecutiveFailures++;
+                    console.warn(`adsb.fi hub ${name} returned HTTP ${res.status}, falling back to adsb.lol`);
+                    if (adsbFiConsecutiveFailures >= 2) {
+                        adsbFiCooldownUntil = Date.now() + 60000;
+                    }
+                    await waitForRateLimit(signal);
+                    res = await fetch(adsbLolUrl, { signal });
+                }
+            } else {
+                res = await fetch(adsbLolUrl, { signal });
+            }
+
+            if (!res || !res.ok) {
+                console.warn(`adsb fallback hub ${name} returned HTTP ${res?.status}`);
+                continue;
+            }
+            const data = await res.json();
+            const parsed = parseFlightData(data);
+            for (const flight of parsed) {
+                if (flight.id) {
+                    flightMap.set(flight.id, flight);
+                }
+            }
+            if (onPartial && !signal?.aborted) {
+                onPartial(Array.from(flightMap.values()));
+            }
+        } catch (err) {
+            if (err.name === "AbortError") throw err;
+            console.warn(`adsb.fi hub ${name} fetch failed:`, err);
+        }
+    }
+
+    return Array.from(flightMap.values());
 }
 
 export function startFlightPolling(setLiveFlights) {
+    const controller = new AbortController();
+    let timeoutId = null;
+    let isFirstCycle = true;
+
     const update = async () => {
         try {
-            const flights = await getLiveFlights();
-            setLiveFlights(flights);
+            const onPartial = isFirstCycle ? (flights) => setLiveFlights(flights) : null;
+            const flights = await getLiveFlights(controller.signal, onPartial);
+            if (!controller.signal.aborted) {
+                setLiveFlights(flights);
+                isFirstCycle = false;
+            }
         } catch (error) {
-            console.error("adsb.lol polling error:", error);
+            if (error.name !== "AbortError") {
+                console.error("adsb.fi polling error:", error);
+            }
+        } finally {
+            if (!controller.signal.aborted) {
+                timeoutId = setTimeout(update, POLL_INTERVAL_MS);
+            }
         }
     };
 
     update();
-    const intervalId = setInterval(update, POLL_INTERVAL_MS);
-    return () => clearInterval(intervalId);
+
+    return () => {
+        controller.abort();
+        if (timeoutId) clearTimeout(timeoutId);
+    };
 }

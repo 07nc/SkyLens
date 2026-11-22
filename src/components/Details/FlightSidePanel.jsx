@@ -23,30 +23,48 @@ export default function FlightSidePanel() {
     );
 
     useEffect(() => {
-        if (selectedFlightID && selectedFlight) {
+        if (!selectedFlightID) return;
+        const flight = liveFlights.find(f => f.id === selectedFlightID);
+        if (!flight) return;
+
+        let cancelled = false;
+
+        Promise.resolve().then(() => {
+            if (cancelled) return;
             setLoading(true);
             setDetails(null);
             setPhoto(null);
             setShowModal(false);
+        });
 
-            fetchFlightDetails(selectedFlightID, selectedFlight.callsign)
-                .then(data => {
-                    setDetails(data);
-                    setLoading(false);
+        fetchFlightDetails(selectedFlightID, flight.callsign, flight)
+            .then(data => {
+                if (cancelled) return;
+                setDetails(data);
+                setLoading(false);
 
-                    if (data && data.registration) {
-                        fetchAircraftPhoto(data.registration)
-                            .then(photoData => {
-                                setPhoto(photoData);
-                            });
-                    }
-                })
-                .catch(err => {
+                const reg = data?.registration && data.registration !== 'Unknown'
+                    ? data.registration
+                    : flight.registration;
+                fetchAircraftPhoto(reg, selectedFlightID)
+                    .then(photoData => {
+                        if (!cancelled) {
+                            setPhoto(photoData);
+                        }
+                    });
+            })
+            .catch(err => {
+                if (!cancelled) {
                     console.error("Error fetching details:", err);
                     setLoading(false);
-                });
-        }
-    }, [selectedFlightID, selectedFlight]);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedFlightID]);
 
     if (!selectedFlightID) {
         return null;
