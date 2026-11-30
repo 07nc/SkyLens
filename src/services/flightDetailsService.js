@@ -1,10 +1,10 @@
 import airlinesData from '../data/airlines.json';
 
-export async function fetchFlightDetails(icao24, callsign, fallbackFlight = null) {
+export async function fetchFlightDetails(icao24, callsign, flightInfo = null) {
     const fetchAircraft = async () => {
         if (!icao24) return null;
         try {
-            const res = await fetch(`https://hexdb.io/api/v1/aircraft/${icao24}`);
+            const res = await fetch(`/hexdb/api/v1/aircraft/${icao24}`);
             if (!res.ok) return null;
             return await res.json();
         } catch (error) {
@@ -53,11 +53,11 @@ export async function fetchFlightDetails(icao24, callsign, fallbackFlight = null
         const AirlineName = matchedAirline ? matchedAirline.name : (routeData?.airlineName || aircraftData?.RegisteredOwners || 'Unknown');
 
         return {
-            registration: aircraftData?.Registration || fallbackFlight?.registration || 'Unknown',
+            registration: aircraftData?.Registration || flightInfo?.registration || 'Unknown',
             manufacturer: aircraftData?.Manufacturer || '',
-            model: aircraftData?.Type || fallbackFlight?.aircraftDesc || 'Unknown',
+            model: aircraftData?.Type || flightInfo?.aircraftDesc || flightInfo?.aircraftType || 'Unknown',
             airline: AirlineName,
-            icaoTypeCode: aircraftData?.ICAOTypeCode || fallbackFlight?.aircraftType || 'Unknown',
+            icaoTypeCode: aircraftData?.ICAOTypeCode || flightInfo?.aircraftType || 'Unknown',
             route: routeData?.route || [],
             origin: routeData?.origin || null,
             destination: routeData?.destination || null,
