@@ -2,6 +2,7 @@ import { Marker, Popup } from 'react-leaflet';
 import '../../index.css'
 import L from 'leaflet';
 import { useState, useEffect } from 'react';
+import { getDeadReckoningPos } from '../../utils/deadReckoning';
 export default function AirplaneMarker({ flight, isSelected, onSelect }) {
 
     const [coords, setCoords] = useState([flight.latitude, flight.longitude]);
@@ -13,13 +14,11 @@ export default function AirplaneMarker({ flight, isSelected, onSelect }) {
     useEffect(() => {
         if (!flight.speed) return;
 
-        const rad = (flight.heading * Math.PI) / 180;
-
-        const dx = (flight.speed * Math.cos(rad)) / 111000;
-        const dy = (flight.speed * Math.sin(rad)) / (111000 * Math.cos((flight.latitude * Math.PI) / 180));
-
         const timer = setInterval(() => {
-            setCoords(([lat, lng]) => [lat + dx, lng + dy]);
+            setCoords(([lat, lng]) => {
+                const next = getDeadReckoningPos(lat, lng, flight.heading, flight.speed, 1);
+                return [next.lat, next.lon];
+            });
         }, 1000);
         return () => clearInterval(timer);
     }, [flight.speed, flight.heading, flight.latitude, flight.longitude]);

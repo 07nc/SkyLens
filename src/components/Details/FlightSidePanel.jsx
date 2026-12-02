@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useFlights } from '../../context/FlightContext';
-import { fetchFlightDetails } from '../../services/flightDetailsService';
-import { fetchAircraftPhoto } from '../../services/planespottersService';
+import { useFlightDetails } from '../../hooks/useFlightDetails';
 import { useDispatch, useSelector } from 'react-redux';
 import { toggleWatchlist } from '../../store/watchlistSlice';
 import AircraftPhotoCard from './AircraftPhotoCard';
@@ -10,60 +10,19 @@ import RouteWeatherCards from './RouteWeatherCards';
 
 export default function FlightSidePanel() {
     const { selectedFlightID, setSelectedFlightID, liveFlights } = useFlights();
-    const [details, setDetails] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [photo, setPhoto] = useState(null);
     const [showModal, setShowModal] = useState(false);
 
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const watchlist = useSelector(state => state.watchlist);
     const selectedFlight = liveFlights.find(f => f.id === selectedFlightID);
+    const { details, loading, photo } = useFlightDetails(selectedFlight, true);
     const isBookmarked = watchlist.some(
         f => f.id === selectedFlightID || (selectedFlight?.callsign && f.callsign === selectedFlight.callsign)
     );
 
     useEffect(() => {
-        if (!selectedFlightID) return;
-        const flight = liveFlights.find(f => f.id === selectedFlightID);
-        if (!flight) return;
-
-        let cancelled = false;
-
-        Promise.resolve().then(() => {
-            if (cancelled) return;
-            setLoading(true);
-            setDetails(null);
-            setPhoto(null);
-            setShowModal(false);
-        });
-
-        fetchFlightDetails(selectedFlightID, flight.callsign, flight)
-            .then(data => {
-                if (cancelled) return;
-                setDetails(data);
-                setLoading(false);
-
-                const reg = data?.registration && data.registration !== 'Unknown'
-                    ? data.registration
-                    : flight.registration;
-                fetchAircraftPhoto(reg, selectedFlightID)
-                    .then(photoData => {
-                        if (!cancelled) {
-                            setPhoto(photoData);
-                        }
-                    });
-            })
-            .catch(err => {
-                if (!cancelled) {
-                    console.error("Error fetching details:", err);
-                    setLoading(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        setShowModal(false);
     }, [selectedFlightID]);
 
     if (!selectedFlightID) {
@@ -89,7 +48,7 @@ export default function FlightSidePanel() {
             flexDirection: 'column',
             overflowY: 'auto'
         }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                 <h2 style={{ fontSize: '20px', margin: 0, color: '#f1f5f9' }}>Flight Details</h2>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <button
@@ -138,6 +97,33 @@ export default function FlightSidePanel() {
                     </button>
                 </div>
             </div>
+
+            {selectedFlight && (
+                <button
+                    onClick={() => navigate(`/flight/${selectedFlight.id}/3d`)}
+                    style={{
+                        width: '100%',
+                        marginBottom: '16px',
+                        padding: '10px 14px',
+                        background: 'linear-gradient(135deg, #FF2A55 0%, #c81038 100%)',
+                        color: '#ffffff',
+                        border: '1px solid rgba(255, 110, 140, 0.45)',
+                        borderRadius: '8px',
+                        fontSize: '14px',
+                        fontWeight: '700',
+                        letterSpacing: '0.3px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        boxShadow: '0 4px 14px rgba(255, 42, 85, 0.35)',
+                    }}
+                >
+                    <span>✈</span>
+                    <span>Open 3D View</span>
+                </button>
+            )}
 
             {loading ? (
                 <p style={{ color: '#94a3b8' }}>Loading flight data...</p>
