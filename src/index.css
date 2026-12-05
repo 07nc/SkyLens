@@ -470,3 +470,80 @@ body {
   height: 18px;
   background: #334155;
 }
+
+.flight3d-btn {
+  background: rgba(18, 2, 2, 0.85);
+  color: #f1f5f9;
+  border: 1px solid #26313d;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.flight3d-btn.active {
+  background: #FF2A55;
+}
+
+.flight3d-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #0b0101;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #f1f5f9;
+  transition: opacity 0.4s ease;
+}
+
+.flight3d-loader.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flight3d-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid #26313d;
+  border-top-color: #FF2A55;
+  border-radius: 50%;
+  animation: flight3d-spin 0.8s linear infinite;
+}
+
+@keyframes flight3d-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.flight3d-dock {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 22px;
+  max-width: calc(100vw - 32px);
+  background: rgba(15, 23, 42, 0.42);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.flight3d-dock-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.18);
+}
