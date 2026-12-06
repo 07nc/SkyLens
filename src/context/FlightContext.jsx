@@ -10,7 +10,18 @@ const FlightContext = createContext(null)
 export function FlightProvider({children}){
 
     const [liveFlights, setLiveFlights] = useState([])
-    const [selectedFlightID, setSelectedFlightID] = useState(null)
+    const [selectedFlightID, setSelectedFlightIDState] = useState(null)
+    const [selectedAirport, setSelectedAirportState] = useState(null)
+
+    const setSelectedFlightID = (id) => {
+        setSelectedFlightIDState(id)
+        if (id) setSelectedAirportState(null)
+    }
+
+    const setSelectedAirport = (airport) => {
+        setSelectedAirportState(airport)
+        if (airport) setSelectedFlightIDState(null)
+    }
 
     useEffect(() => {
         const stopPolling = startFlightPolling(setLiveFlights)
@@ -23,7 +34,9 @@ export function FlightProvider({children}){
         <FlightContext.Provider value={{ 
             liveFlights, 
             selectedFlightID, 
-            setSelectedFlightID 
+            setSelectedFlightID,
+            selectedAirport,
+            setSelectedAirport
         }}>
             {children}
         </FlightContext.Provider>

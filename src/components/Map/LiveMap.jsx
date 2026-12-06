@@ -33,7 +33,7 @@ export default function LiveMap() {
     [5.0, 65.0],
     [38.5, 100.0]
   ];
-  const { liveFlights, selectedFlightID, setSelectedFlightID } = useFlights();
+  const { liveFlights, selectedFlightID, setSelectedFlightID, selectedAirport, setSelectedAirport } = useFlights();
   const [filterAirlineIcao, setFilterAirlineIcao] = useState(null);
 
   const [currentZoom, setCurrentZoom] = useState(5);
@@ -108,7 +108,12 @@ export default function LiveMap() {
         ))}
 
         {visibleAirports.map((airport) => (
-          <AirportMarker key={airport.icao} airport={airport} />
+          <AirportMarker
+            key={airport.icao}
+            airport={airport}
+            isSelected={selectedAirport?.icao === airport.icao}
+            onSelect={setSelectedAirport}
+          />
         ))}
         <UserLocationMarker onLocationFound={setUserLocation} />
         <UserLocationButton userLocation={userLocation} />

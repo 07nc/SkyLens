@@ -87,3 +87,48 @@ export async function fetchAirportWeather(airportCode) {
         return null;
     }
 }
+
+export async function fetchDetailedAirportWeather(airport) {
+    if (!airport || airport.lat == null || airport.lon == null) {
+        return null;
+    }
+
+    try {
+        const url =
+            `https://api.open-meteo.com/v1/forecast?latitude=${airport.lat}&longitude=${airport.lon}` +
+            '&current=temperature_2m,relative_humidity_2m,surface_pressure,cloud_cover,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code&timezone=auto';
+
+        const response = await fetch(url);
+        if (!response.ok) {
+            console.error('Detailed weather API error:', response.status);
+            return null;
+        }
+
+        const data = await response.json();
+        const current = data.current;
+        if (!current) return null;
+
+        const weatherInfo = getWeatherInfo(current.weather_code);
+        const windDirectionDeg = Math.round(current.wind_direction_10m ?? 0);
+
+        return {
+            temperature: Math.round(current.temperature_2m),
+            humidity: Math.round(current.relative_humidity_2m),
+            pressure: Math.round(current.surface_pressure),
+            cloudCover: Math.round(current.cloud_cover),
+            visibilityKm: current.visibility != null ? Number((current.visibility / 1000).toFixed(1)) : null,
+            windSpeed: Math.round(current.wind_speed_10m),
+            windGusts: Math.round(current.wind_gusts_10m),
+            windDirectionDeg,
+            windDirectionText: getWindDirection(windDirectionDeg),
+            weatherIcon: weatherInfo.icon,
+            weatherText: weatherInfo.text,
+            timezone: data.timezone || null,
+            timezoneAbbr: data.timezone_abbreviation || '',
+            localTime: getLocalTimeString(current.time, data.timezone_abbreviation)
+        };
+    } catch (error) {
+        console.error('Detailed weather fetch failed:', error);
+        return null;
+    }
+}

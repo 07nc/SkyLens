@@ -5,6 +5,7 @@ import { FlightProvider } from './context/FlightContext';
 import NavBar from './components/UI/NavBar';
 import FlightSidePanel from './components/Details/FlightSidePanel';
 import { ErrorBoundary } from 'react-error-boundary';
+import AirportDetailsPanel from './components/Airport/AirportDetailsPanel';
 const FlightFinderView = lazy(() => import('./components/Flight-Finder/FlightFinderView'));
 const Flight3DView = lazy(() => import('./components/Flight3D/Flight3DView'));
 
@@ -13,6 +14,7 @@ function RadarView() {
     <>
       <LiveMap />
       <FlightSidePanel />
+      <AirportDetailsPanel />
     </>
   );
 }

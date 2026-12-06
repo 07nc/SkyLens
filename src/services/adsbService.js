@@ -1,13 +1,16 @@
 const POLL_INTERVAL_MS = 15000;
 const MIN_REQUEST_GAP_MS = 1250;
 
-// Staggered 250 NM hubs covering Indian airspace
+// Staggered 250 NM hubs covering all Indian airspace (Kashmir to Kanyakumari, Gujarat to Northeast)
 const INDIA_HUBS = [
+    { name: "Srinagar", lat: 33.50, lon: 76.00 },
     { name: "Delhi", lat: 28.55, lon: 77.10 },
+    { name: "Ahmedabad", lat: 23.07, lon: 72.63 },
+    { name: "Nagpur", lat: 22.00, lon: 78.50 },
     { name: "Mumbai", lat: 19.09, lon: 72.87 },
-    { name: "Bengaluru", lat: 13.00, lon: 77.60 },
+    { name: "Hyderabad", lat: 16.50, lon: 79.00 },
+    { name: "Coimbatore", lat: 11.50, lon: 77.50 },
     { name: "Kolkata", lat: 22.65, lon: 88.45 },
-    { name: "Hyderabad", lat: 17.40, lon: 78.47 },
     { name: "Guwahati", lat: 26.10, lon: 91.58 }
 ];
 
