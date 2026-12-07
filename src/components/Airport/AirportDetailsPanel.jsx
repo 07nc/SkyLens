@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useFlights } from '../../context/FlightContext';
 import { fetchDetailedAirportWeather } from '../../services/weatherService';
 import WindCompass from './WindCompass';
+import AirportTrafficBoard from './AirportTrafficBoard';
 
 export default function AirportDetailsPanel() {
     const { selectedAirport, setSelectedAirport } = useFlights();
@@ -107,6 +108,8 @@ export default function AirportDetailsPanel() {
                     </>
                 )}
             </div>
+
+            <AirportTrafficBoard airport={selectedAirport} />
         </div>
     );
 }
