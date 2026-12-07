@@ -20,7 +20,6 @@ export default function WindCompass({
                 justifyContent: 'space-between',
                 gap: '14px'
             }}>
-                {/* Dotted Ring + Rotating Arrow SVG */}
                 <div style={{ position: 'relative', width: '88px', height: '88px', flexShrink: 0 }}>
                     <svg width="88" height="88" viewBox="0 0 100 100">
                         <circle
@@ -62,7 +61,6 @@ export default function WindCompass({
                     </svg>
                 </div>
 
-                {/* Wind & Atmosphere Stats */}
                 <div style={{
                     flex: 1,
                     display: 'grid',
