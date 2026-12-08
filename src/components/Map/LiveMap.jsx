@@ -17,6 +17,7 @@ import AirportMarker from './AirportMarker';
 import RadarFlightStats from './RadarFlightStats';
 
 import UserLocationButton from './UserLocationButton';
+import FlightTrail from './FlightTrail';
 
 function ZoomTracker({ onZoomChange }) {
   useMapEvents({
@@ -118,6 +119,7 @@ export default function LiveMap() {
         <UserLocationMarker onLocationFound={setUserLocation} />
         <UserLocationButton userLocation={userLocation} />
         <RadarFlightStats />
+        <FlightTrail />
       </MapContainer>
     </div>
   );

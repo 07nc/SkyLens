@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { startFlightPolling } from "../services/adsbService";
 
 
@@ -7,11 +8,13 @@ const FlightContext = createContext(null)
 
 
 
-export function FlightProvider({children}){
+export function FlightProvider({ children }) {
 
     const [liveFlights, setLiveFlights] = useState([])
     const [selectedFlightID, setSelectedFlightIDState] = useState(null)
     const [selectedAirport, setSelectedAirportState] = useState(null)
+    const [flightTrails, setFlightTrails] = useState({})
+    const watchlist = useSelector((state) => state.watchlist)
 
     const setSelectedFlightID = (id) => {
         setSelectedFlightIDState(id)
@@ -29,14 +32,33 @@ export function FlightProvider({children}){
         return stopPolling
     }, [])
 
+    useEffect(() => {
+        const watchedIds = new Set(watchlist.map((f) => f.id))
+
+        setFlightTrails((prev) => {
+            const next = {}
+            for (const flight of liveFlights) {
+                if (!watchedIds.has(flight.id)) continue
+                const prevPoints = prev[flight.id] || []
+                const last = prevPoints[prevPoints.length - 1]
+                const moved = !last || last[0] !== flight.latitude || last[1] !== flight.longitude
+                next[flight.id] = moved
+                    ? [...prevPoints, [flight.latitude, flight.longitude]]
+                    : prevPoints
+            }
+            return next
+        })
+    }, [liveFlights, watchlist])
+
 
     return (
-        <FlightContext.Provider value={{ 
-            liveFlights, 
-            selectedFlightID, 
+        <FlightContext.Provider value={{
+            liveFlights,
+            selectedFlightID,
             setSelectedFlightID,
             selectedAirport,
-            setSelectedAirport
+            setSelectedAirport,
+            flightTrails
         }}>
             {children}
         </FlightContext.Provider>
