@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useFlights } from '../../context/FlightContext';
 import { useFlightDetails } from '../../hooks/useFlightDetails';
 import { useDispatch, useSelector } from 'react-redux';
@@ -14,9 +14,11 @@ export default function FlightSidePanel() {
 
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const location = useLocation();
     const watchlist = useSelector(state => state.watchlist);
     const selectedFlight = liveFlights.find(f => f.id === selectedFlightID);
-    const { details, loading, photo } = useFlightDetails(selectedFlight, true);
+    const showAircraftPhoto = location.state?.hideAircraftPhotoFor !== selectedFlightID;
+    const { details, loading, photo } = useFlightDetails(selectedFlight, showAircraftPhoto);
     const isBookmarked = watchlist.some(
         f => f.id === selectedFlightID || (selectedFlight?.callsign && f.callsign === selectedFlight.callsign)
     );
@@ -129,12 +131,14 @@ export default function FlightSidePanel() {
                 <p style={{ color: '#94a3b8' }}>Loading flight data...</p>
             ) : details ? (
                 <div>
-                    <div style={{ marginBottom: '16px' }}>
-                        <AircraftPhotoCard
-                            photoData={photo}
-                            onClickPhoto={() => setShowModal(true)}
-                        />
-                    </div>
+                    {showAircraftPhoto && (
+                        <div style={{ marginBottom: '16px' }}>
+                            <AircraftPhotoCard
+                                photoData={photo}
+                                onClickPhoto={() => setShowModal(true)}
+                            />
+                        </div>
+                    )}
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                         <div>
@@ -187,11 +191,13 @@ export default function FlightSidePanel() {
                 </div>
             )}
 
-            <LightboxModal
-                isOpen={showModal}
-                photoData={photo}
-                onClose={() => setShowModal(false)}
-            />
+            {showAircraftPhoto && (
+                <LightboxModal
+                    isOpen={showModal}
+                    photoData={photo}
+                    onClose={() => setShowModal(false)}
+                />
+            )}
         </div>
     );
 }

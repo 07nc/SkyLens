@@ -101,7 +101,7 @@ function ExpandedFlightDetails({ flight, liveMatch }) {
                         className="finder-action-btn primary"
                         onClick={() => {
                             setSelectedFlightID(liveMatch.id);
-                            navigate("/");
+                            navigate("/", { state: { hideAircraftPhotoFor: liveMatch.id } });
                         }}
                     >
                         Track on Radar
