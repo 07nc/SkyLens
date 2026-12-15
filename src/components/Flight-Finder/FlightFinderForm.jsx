@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import airportsData from "../../data/airports.json";
 import flightsData from "../../data/flights.json";
 
@@ -37,7 +37,14 @@ function resolveAirportCode(value) {
 }
 
 function AirportInput({ id, label, placeholder, value, isOpen, onOpen, onClose, onChange, onSelect }) {
-    const matches = isOpen ? filterAirports(value) : [];
+    const [debouncedValue, setDebouncedValue] = useState(value);
+
+    useEffect(() => {
+        const timeoutId = setTimeout(() => setDebouncedValue(value), 200);
+        return () => clearTimeout(timeoutId);
+    }, [value]);
+
+    const matches = isOpen ? filterAirports(debouncedValue) : [];
 
     return (
         <div className="form-inp autocomplete-field">

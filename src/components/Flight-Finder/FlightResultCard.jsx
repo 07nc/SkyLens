@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useFlights } from "../../context/FlightContext";
-import { fetchAircraftPhoto } from "../../services/planespottersService";
 import { fetchAirportWeather } from "../../services/weatherService";
 import { haversineKm } from "../../utils/geo";
 import airportsData from "../../data/airports.json";
@@ -15,24 +14,18 @@ function findAirport(code) {
 function ExpandedFlightDetails({ flight, liveMatch }) {
     const navigate = useNavigate();
     const { setSelectedFlightID } = useFlights();
-    const [photo, setPhoto] = useState(null);
     const [originWeather, setOriginWeather] = useState(null);
     const [destWeather, setDestWeather] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const reg = liveMatch?.registration || flight.registration || null;
-    const hexId = liveMatch?.id || flight.hexId || null;
-
     useEffect(() => {
         let cancelled = false;
         Promise.all([
-            reg || hexId ? fetchAircraftPhoto(reg, hexId) : Promise.resolve(null),
             flight.origin ? fetchAirportWeather(flight.origin) : Promise.resolve(null),
             flight.destination ? fetchAirportWeather(flight.destination) : Promise.resolve(null),
         ])
-            .then(([photoData, origW, destW]) => {
+            .then(([origW, destW]) => {
                 if (cancelled) return;
-                setPhoto(photoData);
                 setOriginWeather(origW);
                 setDestWeather(destW);
                 setLoading(false);
@@ -44,7 +37,7 @@ function ExpandedFlightDetails({ flight, liveMatch }) {
         return () => {
             cancelled = true;
         };
-    }, [reg, hexId, flight.origin, flight.destination]);
+    }, [flight.origin, flight.destination]);
 
     const origAirport = findAirport(flight.origin);
     const destAirport = findAirport(flight.destination);
@@ -54,19 +47,6 @@ function ExpandedFlightDetails({ flight, liveMatch }) {
     return (
         <div className="finder-detail-card">
             <div className="finder-detail-grid">
-                <div className="finder-detail-photo-box">
-                    {loading && !photo ? (
-                        <div className="finder-skeleton">Loading photo...</div>
-                    ) : photo?.imageUrl ? (
-                        <a href={photo.link} target="_blank" rel="noreferrer" className="finder-photo-link">
-                            <img src={photo.imageUrl} alt={flight.aircraft || flight.flightNumber} className="finder-photo-img" />
-                            <span className="finder-photo-credit">Photo © {photo.photographer}</span>
-                        </a>
-                    ) : (
-                        <div className="finder-photo-empty">No aircraft photo</div>
-                    )}
-                </div>
-
                 <div className="finder-meta-section">
                     <div className="finder-meta-title">Route Info</div>
                     <div className="finder-meta-row">
